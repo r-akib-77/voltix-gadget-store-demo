@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ShopView } from "@/components/shop/ShopView";
-import { countProducts, getBrands } from "@/data/products";
+import { getBrands, getAllProducts } from "@/lib/products/storefront";
 
 export const metadata: Metadata = {
   title: "Shop all gadgets",
@@ -10,7 +10,8 @@ export const metadata: Metadata = {
     "Browse the full Voltix catalogue — smartphones, headphones, earbuds, smartwatches, speakers, tablets and accessories with filters for brand, price, rating and availability.",
 };
 
-function ShopHeader() {
+async function ShopHeader() {
+  const [productCount, brands] = await Promise.all([getAllProducts(), getBrands()]);
   return (
     <header className="mx-auto w-full max-w-7xl px-4 pb-6 pt-8 sm:px-6 sm:pt-10 lg:px-8">
       <nav aria-label="Breadcrumb" className="text-xs text-zinc-500">
@@ -30,7 +31,7 @@ function ShopHeader() {
         All gadgets
       </h1>
       <p className="mt-2 max-w-xl text-sm leading-relaxed text-zinc-500">
-        {countProducts()} products from {getBrands().length} brands — filter by category, brand,
+        {productCount.length} products from {brands.length} brands — filter by category, brand,
         price, rating, stock and discounts. Your selected filters stay synced with the URL.
       </p>
     </header>
@@ -56,12 +57,13 @@ function ShopFallback() {
   );
 }
 
-export default function ShopPage() {
+export default async function ShopPage() {
+  const products = await getAllProducts();
   return (
     <>
       <ShopHeader />
       <Suspense fallback={<ShopFallback />}>
-        <ShopView />
+        <ShopView products={products} />
       </Suspense>
     </>
   );

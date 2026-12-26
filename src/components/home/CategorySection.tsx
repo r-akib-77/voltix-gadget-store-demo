@@ -9,7 +9,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { getCategoryCounts } from "@/data/products";
+import { getCategoryCounts } from "@/lib/products/storefront";
 import { CATEGORIES, CATEGORY_LABELS, type Category } from "@/types/product";
 
 const CATEGORY_ICONS: Record<Category, LucideIcon> = {
@@ -23,8 +23,8 @@ const CATEGORY_ICONS: Record<Category, LucideIcon> = {
 };
 
 /** Horizontally scrollable category chips; selection filters the shop listing. */
-export function CategorySection() {
-  const counts = getCategoryCounts();
+export async function CategorySection() {
+  const counts = await getCategoryCounts();
 
   return (
     <section aria-labelledby="categories-heading" className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">

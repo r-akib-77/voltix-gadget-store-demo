@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { getFeaturedProducts } from "@/data/products";
+import { getFeaturedProducts } from "@/lib/products/storefront";
 import { ProductCard } from "@/components/shop/ProductCard";
 
 /** Homepage curated rail with 8 featured products and a view-all link. */
-export function FeaturedProducts() {
-  const products = getFeaturedProducts();
+export async function FeaturedProducts() {
+  const products = await getFeaturedProducts();
 
   return (
     <section aria-labelledby="featured-heading" className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ALL_PRODUCTS, getProductBySlug, getRelatedProducts } from "@/data/products";
+import { getProductBySlug, getRelatedProducts } from "@/lib/products/storefront";
 import { ProductDetails } from "@/components/product/ProductDetails";
 import { ProductCard } from "@/components/shop/ProductCard";
 import { CATEGORY_LABELS } from "@/types/product";
@@ -10,15 +10,11 @@ interface ProductPageProps {
   params: Promise<{ id: string }>;
 }
 
-export const dynamicParams = false;
-
-export function generateStaticParams() {
-  return ALL_PRODUCTS.map((product) => ({ id: product.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const { id } = await params;
-  const product = getProductBySlug(id);
+  const product = await getProductBySlug(id);
   if (!product) return { title: "Product not found" };
 
   return {
@@ -34,10 +30,10 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
 export default async function ProductPage({ params }: ProductPageProps) {
   const { id } = await params;
-  const product = getProductBySlug(id);
+  const product = await getProductBySlug(id);
   if (!product) notFound();
 
-  const related = getRelatedProducts(product, 4);
+  const related = await getRelatedProducts(product, 4);
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-20 pt-6 sm:px-6 sm:pt-8 lg:px-8">

@@ -3,7 +3,7 @@
 import { SlidersHorizontal } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ALL_PRODUCTS } from "@/data/products";
+import type { Product } from "@/types/product";
 import {
   DEFAULT_FILTERS,
   countActiveFilters,
@@ -33,7 +33,7 @@ const QUICK_RANGES = [
  * Full shop experience: synced URL params, live filtering, sidebar (desktop) and
  * drawer (mobile), removable chips and every sort mode.
  */
-export function ShopView() {
+export function ShopView({ products }: { products: Product[] }) {
   const searchParams = useSearchParams();
   const [filters, setFilters] = useState<ShopFilters>(() =>
     filtersFromParams(searchParams)
@@ -67,26 +67,26 @@ export function ShopView() {
   /* Derived data                                                        */
   /* ------------------------------------------------------------------ */
 
-  const results = useMemo(() => filterProducts(ALL_PRODUCTS, filters), [filters]);
+  const results = useMemo(() => filterProducts(products, filters), [products, filters]);
   const activeCount = countActiveFilters(filters);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {};
-    for (const product of ALL_PRODUCTS) {
+    for (const product of products) {
       counts[product.category] = (counts[product.category] ?? 0) + 1;
     }
     return counts;
-  }, []);
+  }, [products]);
 
   const brands = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const product of ALL_PRODUCTS) {
+    for (const product of products) {
       counts.set(product.brand, (counts.get(product.brand) ?? 0) + 1);
     }
     return [...counts.entries()]
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => a.name.localeCompare(b.name));
-  }, []);
+  }, [products]);
 
   /* ------------------------------------------------------------------ */
   /* Handlers                                                            */
@@ -128,7 +128,7 @@ export function ShopView() {
               <strong className="font-semibold text-zinc-950 tabular-nums">
                 {results.length}
               </strong>{" "}
-              of {ALL_PRODUCTS.length} products
+              of {products.length} products
               {activeCount > 0 || filters.query ? " match" : ""}
             </p>
             <div className="flex items-center gap-2.5">

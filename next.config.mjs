@@ -1,8 +1,11 @@
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
+
+initOpenNextCloudflareForDev();
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // Fully static export — the demo store needs no backend, which makes it
-  // trivially hostable on Cloudflare Pages / Workers static assets.
-  output: "export",
+  // Dynamic runtime: D1 + `/uploads` API routes require a server (OpenNext on
+  // Cloudflare Workers, or `next dev`/`next start` locally).
   images: {
     unoptimized: true,
   },

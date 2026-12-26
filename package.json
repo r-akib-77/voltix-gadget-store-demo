@@ -2,31 +2,43 @@
   "name": "voltix-gadget-store-demo",
   "version": "1.0.0",
   "private": true,
-  "description": "Voltix — premium gadget store demo built with Next.js 15, Tailwind CSS and Framer Motion. Frontend-only, no backend required.",
+  "description": "Voltix gadget store demo: Next.js 15 storefront + admin panel on Cloudflare Workers (D1 + R2).",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:seed": "node scripts/db-seed.mjs",
+    "db:migrate": "wrangler d1 migrations apply voltix-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply voltix-db --remote",
+    "cf:build": "opennextjs-cloudflare build && wrangler deploy",
+    "cf:preview": "opennextjs-cloudflare preview",
+    "cf:dev": "opennextjs-cloudflare build && wrangler dev"
   },
   "dependencies": {
+    "@opennextjs/cloudflare": "^1.21.2",
+    "drizzle-orm": "^0.45.4",
     "framer-motion": "^12.23.12",
     "lucide-react": "^0.544.0",
     "next": "^15.5.4",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
     "@eslint/eslintrc": "^3.3.1",
     "@tailwindcss/postcss": "^4.1.13",
     "@types/node": "^22.18.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
+    "drizzle-kit": "^0.31.11",
     "eslint": "^9.34.0",
     "eslint-config-next": "^15.5.4",
     "hash-wasm": "^4.12.0",
     "tailwindcss": "^4.1.13",
-    "typescript": "^5.9.2"
+    "typescript": "^5.9.2",
+    "wrangler": "^4.177.0"
   }
 }

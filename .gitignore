@@ -42,3 +42,11 @@ scripts/.pages-jwt
 scripts/deploy-body.txt
 scripts/manifest-lines.txt
 scripts/pages-manifest.json
+
+# D1 / Drizzle / OpenNext local state
+/.wrangler
+/.open-next
+/uploads
+
+# Local secrets for bindings in dev
+.dev.vars

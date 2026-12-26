@@ -4,7 +4,7 @@ import Image from "next/image";
 import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ALL_PRODUCTS } from "@/data/products";
+import { useStore } from "@/components/providers/StoreProvider";
 import { searchSuggestions } from "@/lib/product-filters";
 import { formatPrice } from "@/lib/format-price";
 import { cn } from "@/lib/cn-utils";
@@ -38,14 +38,15 @@ const NO_RESULTS = "No matches — try “earbuds”, “Aurora”, or “charge
  */
 export function SearchBar({ autoFocus = false, placeholder = "Search gadgets, brands…" }: SearchBarProps) {
   const router = useRouter();
+  const { products: catalogue } = useStore();
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(-1);
   const [focused, setFocused] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
   const suggestions = useMemo(
-    () => (query.trim() ? searchSuggestions(ALL_PRODUCTS, query, 5) : []),
-    [query]
+    () => (query.trim() ? searchSuggestions(catalogue, query, 5) : []),
+    [catalogue, query]
   );
 
   const listOpen = focused && query.trim().length > 0;

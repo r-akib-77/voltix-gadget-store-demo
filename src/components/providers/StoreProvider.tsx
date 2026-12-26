@@ -11,7 +11,6 @@ import {
   type ReactNode,
 } from "react";
 import type { Product } from "@/types/product";
-import { getProductById } from "@/data/products";
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -32,7 +31,9 @@ export interface ToastMessage {
   tone: "success" | "info";
 }
 
-interface StoreContextValue {
+export interface StoreContextValue {
+  /* catalogue */
+  products: Product[];
   /* cart */
   cart: CartLine[];
   cartItems: CartItem[];
@@ -90,7 +91,7 @@ function writeJson(key: string, value: unknown): void {
   }
 }
 
-function sanitizeCart(raw: unknown): CartLine[] {
+function sanitizeCart(raw: unknown, has: (id: string) => boolean): CartLine[] {
   if (!Array.isArray(raw)) return [];
   return raw
     .filter(
@@ -99,7 +100,7 @@ function sanitizeCart(raw: unknown): CartLine[] {
         line !== null &&
         typeof (line as CartLine).productId === "string" &&
         typeof (line as CartLine).qty === "number" &&
-        getProductById((line as CartLine).productId) != null
+        has((line as CartLine).productId)
     )
     .map((line) => ({
       productId: line.productId,
@@ -107,11 +108,11 @@ function sanitizeCart(raw: unknown): CartLine[] {
     }));
 }
 
-function sanitizeWishlist(raw: unknown): string[] {
+function sanitizeWishlist(raw: unknown, has: (id: string) => boolean): string[] {
   if (!Array.isArray(raw)) return [];
   return [
     ...new Set(
-      raw.filter((id): id is string => typeof id === "string" && getProductById(id) != null)
+      raw.filter((id): id is string => typeof id === "string" && has(id))
     ),
   ];
 }
@@ -120,7 +121,14 @@ function sanitizeWishlist(raw: unknown): string[] {
 /* Provider                                                            */
 /* ------------------------------------------------------------------ */
 
-export function StoreProvider({ children }: { children: ReactNode }) {
+export function StoreProvider({
+  children,
+  products,
+}: {
+  children: ReactNode;
+  /** Live catalogue loaded from D1 by the store layout. */
+  products: Product[];
+}) {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [hydrated, setHydrated] = useState(false);
@@ -129,12 +137,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const toastSeq = useRef(0);
 
+  const catalogue = useMemo(() => {
+    const byId = new Map(products.map((p) => [p.id, p]));
+    return { byId, has: (id: string) => byId.has(id) };
+  }, [products]);
+
   /* Load persisted state once on mount. */
   useEffect(() => {
-    setCart(sanitizeCart(readJson(CART_KEY)));
-    setWishlist(sanitizeWishlist(readJson(WISHLIST_KEY)));
+    setCart(sanitizeCart(readJson(CART_KEY), catalogue.has));
+    setWishlist(sanitizeWishlist(readJson(WISHLIST_KEY), catalogue.has));
     setHydrated(true);
-  }, []);
+  }, [catalogue]);
 
   /* Persist after hydration only, so we never clobber saved data with []. */
   useEffect(() => {
@@ -193,7 +206,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     (productId: string) => {
       setWishlist((current) => {
         const exists = current.includes(productId);
-        const product = getProductById(productId);
+        const product = catalogue.byId.get(productId);
         if (product) {
           pushToast(
             exists ? `Removed ${product.name} from wishlist` : `Added ${product.name} to wishlist`,
@@ -203,16 +216,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return exists ? current.filter((id) => id !== productId) : [...current, productId];
       });
     },
-    [pushToast]
+    [catalogue, pushToast]
   );
 
-  /* Derived data — cheap joins over a 36-product static catalogue. */
+  /* Derived data — joins over the live D1 catalogue. */
   const cartItems = useMemo<CartItem[]>(
     () =>
       cart
-        .map((line) => ({ ...line, product: getProductById(line.productId) }))
+        .map((line) => ({ ...line, product: catalogue.byId.get(line.productId) }))
         .filter((line): line is CartItem => line.product != null),
-    [cart]
+    [cart, catalogue]
   );
 
   const cartCount = useMemo(() => cartItems.reduce((sum, line) => sum + line.qty, 0), [cartItems]);
@@ -223,14 +236,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
 
   const wishlistProducts = useMemo(
-    () => wishlist.map((id) => getProductById(id)).filter((p): p is Product => p != null),
-    [wishlist]
+    () => wishlist.map((id) => catalogue.byId.get(id)).filter((p): p is Product => p != null),
+    [wishlist, catalogue]
   );
 
   const isWishlisted = useCallback((productId: string) => wishlist.includes(productId), [wishlist]);
 
   const value = useMemo<StoreContextValue>(
     () => ({
+      products,
       cart,
       cartItems,
       cartCount,
@@ -255,6 +269,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       dismissToast,
     }),
     [
+      products,
       cart,
       cartItems,
       cartCount,
