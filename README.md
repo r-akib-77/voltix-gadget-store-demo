@@ -72,7 +72,7 @@ Captured on the local dev server at 1440×900 against the seeded catalogue.
 | Database   | Cloudflare D1 + Drizzle ORM (`drizzle-orm/d1`)              |
 | Media      | Cloudflare R2 (`UPLOADS` binding), local disk fallback in dev |
 | Auth       | WebCrypto PBKDF2-SHA256 + D1-backed sessions               |
-| Icons/Fonts| Lucide React; Inter + Space Grotesk (storefront), Fira Sans / Fira Code (admin) |
+| Icons/Fonts | Lucide React; Inter + Space Grotesk (storefront), Fira Sans / Fira Code (admin) |
 
 ## Architecture
 
@@ -243,6 +243,7 @@ an admin when `admin_users` is empty).
 | `npm run lint` | ESLint (flat config; `scripts/` ignored) |
 | `npm run build` | Production Next.js build (dynamic, not a static export) |
 | `npm run db:seed` | Migrate local D1 + re-run the idempotent seed |
+| `npm run db:seed -- --remote` | Seed remote D1 (run `db:migrate:remote` first) |
 | `npm run db:migrate` | Apply Drizzle migrations to local D1 |
 | `npm run db:migrate:remote` | Apply Drizzle migrations to remote D1 |
 | `npm run cf:preview` | Preview the built Worker locally |
@@ -283,7 +284,8 @@ npm run cf:preview          # local preview of the built output
 
 1. Create the D1 database and R2 bucket (or update `wrangler.jsonc` with your own names/ids).
 2. Apply migrations to the remote DB: `npm run db:migrate:remote`.
-3. Seed the remote catalogue and bootstrap admin (see `scripts/db-seed.mjs`), then deploy.
+3. Seed the remote catalogue and bootstrap admin: `npm run db:seed -- --remote`.
+4. Deploy: `npm run cf:build`.
 
 **Media caveat:** uploaded media is only persistent in production when the `UPLOADS` R2
 binding exists. Workers isolates have no persistent local disk; the local-filesystem
@@ -323,7 +325,7 @@ endorsement claimed.
 - **Author:** Md. Rakibul Hasan
 - **GitHub:** [@r-akib-77](https://github.com/r-akib-77)
 - **Website:** https://noobrakib.dpdns.org/
-- **Email:** rakibulhasanrakib2004@gmail.com
+- **Email:** [rakibulhasanrakib2004@gmail.com](mailto:rakibulhasanrakib2004@gmail.com)
 
 ## License
 
