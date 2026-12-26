@@ -1,103 +1,358 @@
 # Voltix — Gadget Store Demo
 
-A polished, **frontend-only** e-commerce demo for a fictional gadget store. Built with
-Next.js 15 (App Router, static export), TypeScript, Tailwind CSS v4 and Framer Motion.
+[![Next.js](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
+[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare_Workers-OpenNext-F38020?logo=cloudflare&logoColor=white)](https://opennext.js.org/cloudflare)
+[![D1 + Drizzle](https://img.shields.io/badge/D1-Drizzle_ORM-4B8BBE)](https://orm.drizzle.team)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](#license)
 
-> **Demo notice** — Voltix is a portfolio/demo project. There is no backend, database,
-> auth or payment integration. Cart, wishlist and newsletter state live entirely in
-> `localStorage`, and checkout is a simulated preview.
+Voltix is a demo electronics store: a polished public storefront plus a password-protected
+admin console, backed by Cloudflare D1 (via Drizzle ORM) and media storage on R2.
+
+> **Demo notice** — Voltix is a portfolio project. Products, prices and stock are
+> fictional. Cart, wishlist and newsletter state live in `localStorage`; checkout is
+> simulated and submits nothing.
 
 **Live site:** https://voltix-gadget-store-demo.pages.dev
 **Repo:** https://github.com/r-akib-77/voltix-gadget-store-demo
 
 ---
 
+## Screenshots
+
+> **Placeholders** — captures have not been committed yet. Drop images into
+> `docs/screenshots/` using the filenames listed in
+> [`docs/screenshots/README.md`](./docs/screenshots/README.md) and they render here.
+
+| Storefront home | Shop with filters | Product details |
+| --- | --- | --- |
+| ![Storefront home](./docs/screenshots/home.png) | ![Shop page](./docs/screenshots/shop.png) | ![Product details](./docs/screenshots/product.png) |
+
+| Admin dashboard | Admin products | Admin media library |
+| --- | --- | --- |
+| ![Admin dashboard](./docs/screenshots/admin-dashboard.png) | ![Admin products](./docs/screenshots/admin-products.png) | ![Admin media](./docs/screenshots/admin-media.png) |
+
 ## Features
 
-- **Home** — compact hero, category cards with live counts, featured rail, trust bar,
-  sale banner and a frontend-only newsletter form with local validation.
-- **Shop** (`/shop`) — 36-product catalogue with:
-  - filter sidebar on desktop, draft-state filter drawer on mobile;
-  - multi-select categories & brands, min/max price (with quick ranges), rating
-    thresholds, in-stock-only and discounted-only toggles;
-  - sorting: featured, newest, price ↑/↓, rating, discount;
-  - removable active-filter chips + "Clear all", empty states, live result counts;
-  - filter/sort state **synced to the URL** (shareable, back-button friendly) via
-    pure, typed functions in `src/lib/product-filters.ts`.
-- **Product details** (`/product/[slug]`) — gallery card, pricing with discount badges,
-  quantity stepper, add-to-cart, wishlist toggle, delivery/warranty perks and related
-  products. All 36 product pages are prerendered statically.
-- **Cart & wishlist** — slide-in drawers plus full pages; every line searchable,
-  editable and persisted to `localStorage` (`voltix:cart:v1`, `voltix:wishlist:v1`).
-- **Demo checkout** (`/checkout`) — simulated, clearly labeled; validates contact
-  fields locally and collects nothing.
-- **Extras** — toast notifications, global product search with keyboard-navigable
-  suggestions, sticky header with live wish/cart counts, 404 page, `robots.txt`,
-  `sitemap.xml`, skip-to-content link.
+- **Storefront** (`/`, `/shop`, `/product/[slug]`, `/cart`, `/checkout`, `/wishlist`)
+  - 36-product catalogue loaded from D1; category counts and featured rail.
+  - Filter sidebar + mobile drawer: multi-select categories & brands, price ranges,
+    rating thresholds, in-stock / discounted toggles; six sort modes; URL-synced state
+    (`src/lib/product-filters.ts`).
+  - Slide-in cart and wishlist drawers plus full pages, persisted to `localStorage`
+    (`voltix:cart:v1`, `voltix:wishlist:v1`).
+  - Global search with keyboard-navigable suggestions; simulated checkout.
+- **Admin console** (`/admin/*`, session-guarded)
+  - Dashboard with KPIs and an activity feed of admin writes.
+  - Products table with search, filter, sort and pagination; create / edit / delete
+    with a media picker; auto-generated id and slug.
+  - Media library: drag-and-drop upload (JPEG/PNG/WebP, 5 MB/file, 10 MB/request,
+    batched client-side), inline alt editing, copy path, delete with confirmation.
+  - Settings: password change and session info.
+- **Security**
+  - Password hashing with WebCrypto PBKDF2-SHA256 (Workers-native); HTTP-only session
+    cookie; only SHA-256 token hashes stored in D1.
+  - Login rate limiting by IP + email (10 attempts / 15 min).
+  - Same-origin check on all state-changing admin requests; Zod validation on inputs.
+  - Upload magic-byte sniffing, extension allowlist, path-traversal protection;
+    `/uploads/[key]` serves only registered keys with `X-Content-Type-Options: nosniff`
+    and an immutable cache header.
 
 ## Tech stack
 
-| Layer     | Choice                                              |
-| --------- | --------------------------------------------------- |
-| Framework | Next.js 15 (App Router, `output: "export"`)         |
-| Language  | TypeScript (strict)                                |
-| Styling   | Tailwind CSS v4 (CSS-first `@theme` tokens)         |
-| Motion    | Framer Motion (150–250 ms, `prefers-reduced-motion` aware) |
-| Icons     | Lucide React                                       |
-| Fonts     | Inter + Space Grotesk (`next/font`, self-hosted)   |
+| Layer      | Choice                                                      |
+| ---------- | ----------------------------------------------------------- |
+| Framework  | Next.js 15 (App Router, dynamic runtime on Cloudflare Workers via `@opennextjs/cloudflare`) |
+| Language   | TypeScript (strict)                                         |
+| Styling    | Tailwind CSS v4 (CSS-first `@theme` tokens) + scoped admin CSS |
+| Motion     | Framer Motion (150–250 ms, `prefers-reduced-motion` aware)  |
+| Database   | Cloudflare D1 + Drizzle ORM (`drizzle-orm/d1`)              |
+| Media      | Cloudflare R2 (`UPLOADS` binding), local disk fallback in dev |
+| Auth       | WebCrypto PBKDF2-SHA256 + D1-backed sessions               |
+| Icons/Fonts| Lucide React; Inter + Space Grotesk (storefront), Fira Sans / Fira Code (admin) |
+
+## Architecture
+
+### System overview
+
+```mermaid
+flowchart LR
+  subgraph Client["Browser"]
+    SF["Storefront pages<br/>(route group (store))"]
+    AD["Admin console<br/>/admin/*"]
+  end
+
+  subgraph Worker["Next.js 15 on Cloudflare Workers (OpenNext)"]
+    LAY["(store)/layout.tsx<br/>loads catalogue"]
+    GUARD["admin/(console)/layout.tsx<br/>getSessionUser()"]
+    API["/api/admin/*<br/>requireAdmin()"]
+    PUB["/api/products"]
+    IMG["/uploads/[key]"]
+    STOR["lib/media/storage.ts"]
+  end
+
+  subgraph CF["Cloudflare"]
+    D1[("D1: voltix-db<br/>Drizzle schema")]
+    R2[("R2: voltix-uploads")]
+  end
+
+  SF --> LAY --> D1
+  SF --> PUB --> D1
+  AD --> GUARD --> D1
+  AD --> API --> D1
+  API --> STOR
+  IMG --> D1
+  IMG --> STOR
+  STOR -->|"UPLOADS bound"| R2
+  STOR -->|"dev fallback"| DISK[".data/uploads (local FS)"]
+```
+
+- **Route groups keep the two UIs apart.** `src/app/layout.tsx` renders only
+  `<html>/<body>`, fonts and metadata. Storefront chrome (Header, Footer, StoreProvider,
+  drawers) lives in `src/app/(store)/layout.tsx`; the admin shell lives in
+  `src/app/admin/(console)/layout.tsx`. `/admin/login` sits outside `(console)` so it has
+  no sidebar.
+- **Data access is centralised.** All SQL lives in `src/lib/products/repository.ts` and
+  `src/lib/media/repository.ts`; bindings come from `getDb()` / `getEnv()` in
+  `src/db/client.ts`. Storefront server reads are wrapped by
+  `src/lib/products/storefront.ts`.
+- **Admin writes use JSON APIs, not server actions.** The UI calls `/api/admin/*` through
+  `src/lib/admin/api.ts`; every handler begins with `requireAdmin()`.
+- **Admin styling is isolated** in `src/app/admin/admin.css`, scoped under `.admin-root`
+  with `--adm-*` tokens; it never touches the storefront theme.
+
+### Admin login flow
+
+```mermaid
+sequenceDiagram
+  actor Admin
+  participant UI as /admin/login
+  participant Auth as POST /api/admin/auth
+  participant RL as rate-limit.ts
+  participant DB as D1
+  Admin->>UI: email + password
+  UI->>Auth: POST JSON
+  Auth->>RL: isRateLimited(ip, email)
+  RL->>DB: count login_attempts (15 min window)
+  alt >= 10 attempts
+    Auth-->>UI: 429 too many requests
+  else allowed
+    Auth->>DB: load admin_users by email
+    Auth->>Auth: verify PBKDF2-SHA256 hash
+    alt valid
+      Auth->>DB: insert session (SHA-256 token hash), clear attempts
+      Auth-->>UI: Set-Cookie voltix_admin_session (HttpOnly, SameSite=Lax, 8h)
+      UI->>UI: redirect /admin
+    else invalid
+      Auth->>DB: record login_attempts row
+      Auth-->>UI: 401 invalid credentials
+    end
+  end
+```
+
+### Database schema
+
+```mermaid
+erDiagram
+  products {
+    text id PK
+    text slug
+    text name
+    text brand
+    text category
+    integer price
+    integer original_price
+    real rating
+    integer reviews
+    text image
+    text image_alt
+    text description
+    text features "JSON string"
+    integer in_stock
+    integer featured
+    integer bestseller
+    text added_at
+  }
+  media {
+    text id PK
+    text storage_key
+    text original_name
+    text content_type
+    integer size_bytes
+    text alt
+    text created_at
+  }
+  admin_users {
+    text id PK
+    text email
+    text name
+    text password_hash
+    text role
+    integer is_active
+  }
+  sessions {
+    text id PK
+    text user_id FK
+    text token_hash
+    integer expires_at
+  }
+  login_attempts {
+    integer id PK
+    text ip
+    text email
+    integer attempted_at
+  }
+  activity_log {
+    integer id PK
+    text actor_id
+    text action
+    text entity_type
+    text entity_id
+    text created_at
+  }
+  admin_users ||--o{ sessions : "has"
+```
+
+Schema source: `src/db/schema.ts`; migrations in `drizzle/` (generated with
+`npx drizzle-kit generate`).
 
 ## Getting started
 
+Prerequisites: Node.js 20+, npm, and (for deployment) a Cloudflare account with `wrangler`
+authenticated.
+
 ```bash
 npm install
-npm run dev        # http://localhost:3000
-npm run build      # static export to ./out
-npm run lint
-npx tsc --noEmit   # type-check
+npm run db:seed        # migrate local D1, seed 36 products, bootstrap admin
+npm run dev            # http://localhost:3000
 ```
+
+Dev admin credentials: `admin@voltix.local` / `voltix-admin-demo` (override with
+`ADMIN_BOOTSTRAP_EMAIL` / `ADMIN_BOOTSTRAP_PASSWORD` before seeding; the seed only inserts
+an admin when `admin_users` is empty).
+
+### Commands
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Next.js dev server with local D1/R2 bindings (`initOpenNextCloudflareForDev`) |
+| `npm run typecheck` | `tsc --noEmit` (no test suite exists) |
+| `npm run lint` | ESLint (flat config; `scripts/` ignored) |
+| `npm run build` | Production Next.js build (dynamic, not a static export) |
+| `npm run db:seed` | Migrate local D1 + re-run the idempotent seed |
+| `npm run db:migrate` | Apply Drizzle migrations to local D1 |
+| `npm run db:migrate:remote` | Apply Drizzle migrations to remote D1 |
+| `npm run cf:preview` | Preview the built Worker locally |
+| `npm run cf:build` | OpenNext build + `wrangler deploy` |
+| `npm run cf:dev` | OpenNext build + `wrangler dev` |
+
+Verify changes with `npm run typecheck && npm run lint && npm run build`.
 
 ### Configuration
 
-Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_SITE_URL` to your canonical
-deploy URL. Everything else runs without configuration.
+Copy `.env.example` to `.env.local` (or `.dev.vars` for Wrangler):
 
-### Currency
+| Variable | Notes |
+| --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | Canonical URL for metadata and sitemap |
+| `ADMIN_BOOTSTRAP_EMAIL` / `ADMIN_BOOTSTRAP_PASSWORD` | Used only by `scripts/db-seed.mjs`; password ≥ 10 chars |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_D1_TOKEN`, `CLOUDFLARE_D1_DATABASE_ID` | Only for Drizzle Kit remote mode |
 
-Prices are formatted in `src/lib/format-price.ts` (BDT ৳ by default). Adjust the
-currency symbol/locale there and it propagates across the entire UI.
+Bindings in `wrangler.jsonc`: D1 `DB` (database `voltix-db`) and R2 `UPLOADS`
+(bucket `voltix-uploads`). Replace the placeholder `database_id` with the real D1 id
+before deploying.
 
-## Architecture notes
+### Local database
 
-- `src/data/products.ts` — typed, static catalogue (brands, categories, prices in BDT).
-- `src/lib/product-filters.ts` — the single source of truth for filtering, sorting and
-  URL serialization (`filterProducts`, `sortProducts`, `filtersFromParams`,
-  `paramsFromFilters`, …), reused by shop and search suggestions.
-- `src/components/providers/StoreProvider.tsx` — one context for cart, wishlist,
-  drawers and toasts; hydration-safe so SSR markup always matches.
-- `src/components/ui/ProductImage.tsx` — lazy images with a built-in SVG fallback for
-  any URL that fails to load (no broken images ship).
-
-## Performance & accessibility
-
-- Server components for all static content; client islands only where interactivity needs them.
-- Self-hosted fonts, `sizes` hints on every responsive image, priority loading above the fold only.
-- Semantic landmarks, visible focus rings, ARIA labelling on filters/dialogs/pickers,
-  Escape-to-close and scroll locking in drawers, keyboard-navigable search.
-- Motion durations between 150–250 ms, disabled under `prefers-reduced-motion`.
+Local D1 lives at `.wrangler/state/v3/d1/miniflare-D1DatabaseObject/voltix-db.sqlite`.
+If the catalogue is empty after reseeding, re-run `npm run db:seed`. Seeded catalogue
+source: `src/data/products.ts`; the DB is the runtime source of truth afterwards.
 
 ## Deployment
 
-The site is a fully static export (Next.js `output: "export"`), built to `./out` and
-published on **Cloudflare Pages** via direct upload.
+The app runs as a dynamic Next.js server on Cloudflare Workers through
+`@opennextjs/cloudflare`:
+
+```bash
+npm run cf:build            # build + deploy the Worker
+npm run cf:preview          # local preview of the built output
+```
+
+1. Create the D1 database and R2 bucket (or update `wrangler.jsonc` with your own names/ids).
+2. Apply migrations to the remote DB: `npm run db:migrate:remote`.
+3. Seed the remote catalogue and bootstrap admin (see `scripts/db-seed.mjs`), then deploy.
+
+**Media caveat:** uploaded media is only persistent in production when the `UPLOADS` R2
+binding exists. Workers isolates have no persistent local disk; the local-filesystem
+fallback (`<cwd>/.data/uploads`) works only on Node/self-hosted/containerized runtimes.
+
+## API routes
+
+All admin endpoints return `{ data }` or `{ error: { code, message, details? } }` and
+require a valid session plus a same-origin `Origin` header on state-changing requests.
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| `POST` / `GET` / `DELETE` | `/api/admin/auth` | Login, current user, logout |
+| `PATCH` | `/api/admin/auth/password` | Change password |
+| `GET` | `/api/admin/dashboard` | KPIs and recent activity |
+| `GET` / `POST` | `/api/admin/products` | Paginated list / create |
+| `GET` / `PATCH` / `DELETE` | `/api/admin/products/[id]` | Read / update / delete (DELETE admin role only) |
+| `GET` / `POST` | `/api/admin/uploads` | Paginated media list / multipart upload |
+| `PATCH` / `DELETE` | `/api/admin/uploads/[id]` | Edit alt text / delete |
+| `GET` | `/api/products` | Public catalogue |
+| `GET` | `/uploads/[key]` | Serve stored media bytes |
+
+## Currency
+
+Prices are integer BDT and formatted through `src/lib/format-price.ts` on the storefront
+and `src/lib/admin/format.ts` in the admin console. `FREE_SHIPPING_THRESHOLD` lives in
+`src/data/products.ts`.
 
 ## Image credits
 
-Product photography uses freely licensed photos from [Unsplash](https://unsplash.com)
-(hot-linked from the official CDN, verified reachable at build time). Unsplash license:
-https://unsplash.com/license. No endorsement claimed.
+Seeded product photography uses freely licensed photos from
+[Unsplash](https://unsplash.com) (Unsplash license: https://unsplash.com/license). No
+endorsement claimed.
+
+## Contact
+
+- **Author:** Md. Rakibul Hasan
+- **GitHub:** [@r-akib-77](https://github.com/r-akib-77)
+- **Website:** https://noobrakib.dpdns.org/
+- **Email:** rakibulhasanrakib2004@gmail.com
+
+## License
+
+Released under the MIT License. See [`LICENSE`](./LICENSE) for details.
+
+```text
+MIT License
+
+Copyright (c) 2026 Md. Rakibul Hasan
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ## Limitations (by design)
 
-- No backend, database, real auth, payments or order fulfillment.
-- Newsletter/checkout forms validate locally and submit nothing.
-- Prices/stock are fictional; stock state exists to exercise availability filters.
+- No real payments, order fulfillment or shipping integration; checkout is simulated.
+- Newsletter and checkout forms validate locally and submit nothing.
+- Products, prices and stock are fictional.
