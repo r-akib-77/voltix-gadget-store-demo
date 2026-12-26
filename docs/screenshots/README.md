@@ -1,7 +1,7 @@
 # Screenshots
 
-The root `README.md` links to the files below. Nothing here ships yet: drop in real
-captures with these exact names and the README renders them automatically.
+The files below are committed and embedded in the root `README.md` (1440×900 PNGs
+captured from the local dev server with the seeded catalogue).
 
 | File | Suggested capture |
 | --- | --- |

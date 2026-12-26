@@ -21,18 +21,19 @@ admin console, backed by Cloudflare D1 (via Drizzle ORM) and media storage on R2
 
 ## Screenshots
 
-> **Screenshots coming soon.** Captures have not been committed yet, and this repo has no
-> automated screenshot pipeline. Planned files (see
-> [`docs/screenshots/README.md`](./docs/screenshots/README.md)):
->
-> - `home.png` — storefront home
-> - `shop.png` — shop with filters
-> - `product.png` — product details
-> - `admin-dashboard.png` — admin dashboard
-> - `admin-products.png` — admin products table
-> - `admin-media.png` — admin media library
->
-> Add the images to `docs/screenshots/` and swap this list for image embeds.
+| Storefront home | Shop with filters | Product details |
+| --- | --- | --- |
+| ![Storefront home](./docs/screenshots/home.png) | ![Shop page with category filter and sort](./docs/screenshots/shop.png) | ![Product details](./docs/screenshots/product.png) |
+
+| Admin dashboard | Admin products | Admin media library |
+| --- | --- | --- |
+| ![Admin dashboard](./docs/screenshots/admin-dashboard.png) | ![Admin products table](./docs/screenshots/admin-products.png) | ![Admin media library](./docs/screenshots/admin-media.png) |
+
+| Admin product form | Admin login |
+| --- | --- |
+| ![Admin new product form](./docs/screenshots/admin-product-form.png) | ![Admin login](./docs/screenshots/admin-login.png) |
+
+Captured on the local dev server at 1440×900 against the seeded catalogue.
 
 ## Features
 
